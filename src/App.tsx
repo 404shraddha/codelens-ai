@@ -138,6 +138,11 @@ export default function App() {
       } | null;
 
       if (!response.ok || !payload?.review) {
+        if (!payload?.error && (response.status === 502 || response.status === 504 || response.status === 408)) {
+          throw new Error(
+            "The review took too long and timed out. Please try again or review a smaller section of code."
+          );
+        }
         throw new Error(
           payload?.error ||
             "We couldn't complete the review right now. Please try again."
