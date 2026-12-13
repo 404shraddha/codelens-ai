@@ -2,7 +2,7 @@
 
 **CodeLens** is a 100% client-side, zero-API-key code review web application built with React, TypeScript, Tailwind CSS v4, and Vite. Users can paste source code, upload files, or test built-in examples, customize their focus areas and strictness level, and choose between an **Instant Static Analyzer** or a **Local Lightweight Coding LLM** running directly on their browser's GPU via **WebGPU** (`@mlc-ai/web-llm`).
 
-Because all processing happens inside the browser, there are **no backend servers, no API keys, no rate limits, and no external data sharing** and the app deploys as a pure static site on Vercel, Netlify, or GitHub Pages.
+Because all processing happens inside the browser, there are **no backend servers, no API keys, no rate limits, and no external data sharing** and the app deploys as a pure static site on Vercel.
 
 ---
 
