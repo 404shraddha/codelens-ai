@@ -6,9 +6,11 @@ import { ReviewOptions } from "./components/ReviewOptions";
 import { ReviewResults } from "./components/ReviewResults";
 import { ALL_FOCUS_AREAS } from "./data/samples";
 import { analyzeCodeLocally } from "./utils/localReviewEngine";
+import { analyzeCodeWithLocalLlm } from "./utils/webLlmReviewEngine";
 import type {
   CodeReviewResult,
   FocusArea,
+  ReviewEngineMode,
   ReviewHistoryEntry,
   ReviewStrictness,
 } from "./types/review";
@@ -47,8 +49,14 @@ export default function App() {
     ALL_FOCUS_AREAS.map((area) => area.id)
   );
   const [strictness, setStrictness] = useState<ReviewStrictness>("standard");
+  const [engineMode, setEngineMode] = useState<ReviewEngineMode>("static");
 
   const [isLoading, setIsLoading] = useState(false);
+  const [llmProgress, setLlmProgress] = useState<{
+    percent: number;
+    text: string;
+    stage: "loading" | "generating";
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CodeReviewResult | null>(null);
 
@@ -127,19 +135,35 @@ export default function App() {
     }
 
     setIsLoading(true);
+    setLlmProgress(null);
     setActiveHistoryId(null);
 
     try {
-      // Brief asynchronous yield so loading indicator renders smoothly
-      await new Promise((resolve) => setTimeout(resolve, 180));
+      let reviewResult: CodeReviewResult;
 
-      const reviewResult = analyzeCodeLocally({
-        code,
-        language,
-        focusAreas,
-        strictness,
-        filename,
-      });
+      if (engineMode === "static") {
+        // Brief asynchronous yield so loading indicator renders smoothly
+        await new Promise((resolve) => setTimeout(resolve, 180));
+        reviewResult = analyzeCodeLocally({
+          code,
+          language,
+          focusAreas,
+          strictness,
+          filename,
+        });
+      } else {
+        reviewResult = await analyzeCodeWithLocalLlm(
+          {
+            code,
+            language,
+            focusAreas,
+            strictness,
+            filename,
+          },
+          engineMode,
+          (progress) => setLlmProgress(progress)
+        );
+      }
 
       setResult(reviewResult);
 
@@ -170,6 +194,7 @@ export default function App() {
       setError(message);
     } finally {
       setIsLoading(false);
+      setLlmProgress(null);
     }
   };
 
@@ -383,19 +408,38 @@ export default function App() {
               onSelectAllFocusAreas={handleSelectAllFocusAreas}
               strictness={strictness}
               onStrictnessChange={setStrictness}
+              engineMode={engineMode}
+              onEngineModeChange={setEngineMode}
               onSubmit={handleReviewSubmit}
               onClear={handleClear}
               isLoading={isLoading}
               canClear={Boolean(code || result || error)}
             />
 
-            {/* Loading Skeleton */}
+            {/* Loading Progress / Skeleton */}
             {isLoading && (
               <div
                 aria-live="polite"
                 aria-label="Analyzing your code"
                 className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
               >
+                {llmProgress && (
+                  <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                    <div className="flex items-center justify-between gap-2 text-xs font-medium text-blue-900 dark:text-blue-200">
+                      <span className="truncate">{llmProgress.text}</span>
+                      <span className="font-mono tabular-nums shrink-0">
+                        {llmProgress.percent}%
+                      </span>
+                    </div>
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-blue-100 dark:bg-blue-900/50">
+                      <div
+                        className="h-full bg-blue-600 transition-all duration-150 dark:bg-blue-400"
+                        style={{ width: `${Math.min(100, Math.max(4, llmProgress.percent))}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex items-center gap-4">
                   <div className="h-10 w-28 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800" />
                   <div className="flex-1 space-y-2">

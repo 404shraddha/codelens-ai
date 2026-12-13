@@ -1,7 +1,12 @@
 import React from "react";
 import { Check, Loader2, Play, RotateCcw } from "lucide-react";
 import { ALL_FOCUS_AREAS, STRICTNESS_OPTIONS } from "../data/samples";
-import type { FocusArea, ReviewStrictness } from "../types/review";
+import type {
+  FocusArea,
+  ReviewEngineMode,
+  ReviewStrictness,
+} from "../types/review";
+import { LOCAL_LLM_MODELS } from "../utils/webLlmReviewEngine";
 
 interface ReviewOptionsProps {
   focusAreas: FocusArea[];
@@ -9,6 +14,8 @@ interface ReviewOptionsProps {
   onSelectAllFocusAreas: () => void;
   strictness: ReviewStrictness;
   onStrictnessChange: (next: ReviewStrictness) => void;
+  engineMode: ReviewEngineMode;
+  onEngineModeChange: (next: ReviewEngineMode) => void;
   onSubmit: () => void;
   onClear: () => void;
   isLoading: boolean;
@@ -21,6 +28,8 @@ export const ReviewOptions: React.FC<ReviewOptionsProps> = ({
   onSelectAllFocusAreas,
   strictness,
   onStrictnessChange,
+  engineMode,
+  onEngineModeChange,
   onSubmit,
   onClear,
   isLoading,
@@ -122,6 +131,70 @@ export const ReviewOptions: React.FC<ReviewOptionsProps> = ({
                 </span>
                 <span className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                   {option.hint}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Analysis Engine Selector */}
+      <div className="border-t border-slate-200 pt-5 dark:border-slate-800">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            Review Engine
+          </h2>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            Runs 100% locally in your browser · No API key needed
+          </span>
+        </div>
+        <div
+          role="radiogroup"
+          aria-label="Review Engine"
+          className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+        >
+          <button
+            type="button"
+            role="radio"
+            aria-checked={engineMode === "static"}
+            disabled={isLoading}
+            onClick={() => onEngineModeChange("static")}
+            className={`flex flex-col items-start rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 ${
+              engineMode === "static"
+                ? "border-blue-600 bg-blue-50/70 dark:border-blue-500 dark:bg-blue-950/30"
+                : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
+            }`}
+          >
+            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Instant Static Analyzer
+            </span>
+            <span className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              0 MB download · Runs immediately on any device
+            </span>
+          </button>
+
+          {(["local-llm-0.5b", "local-llm-1.5b"] as const).map((modeKey) => {
+            const info = LOCAL_LLM_MODELS[modeKey];
+            const active = engineMode === modeKey;
+            return (
+              <button
+                key={modeKey}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                disabled={isLoading}
+                onClick={() => onEngineModeChange(modeKey)}
+                className={`flex flex-col items-start rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 ${
+                  active
+                    ? "border-blue-600 bg-blue-50/70 dark:border-blue-500 dark:bg-blue-950/30"
+                    : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
+                }`}
+              >
+                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  {info.label}
+                </span>
+                <span className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  WebGPU · {info.vramLabel} · Cached in browser
                 </span>
               </button>
             );

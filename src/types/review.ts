@@ -2,6 +2,8 @@
 
 export type ReviewStrictness = 'friendly' | 'standard' | 'strict';
 
+export type ReviewEngineMode = 'static' | 'local-llm-0.5b' | 'local-llm-1.5b';
+
 export type FocusArea =
   | 'Bugs'
   | 'Security'
