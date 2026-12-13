@@ -1,6 +1,6 @@
 {
   "name": "CodeLens",
-  "description": "An AI-powered code reviewer that inspects code for bugs, security vulnerabilities, performance bottlenecks, style, best practices, and testing.",
+  "description": "A standalone browser-based code reviewer that inspects code for bugs, security issues, performance bottlenecks, style, best practices, and testing with no external API required.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

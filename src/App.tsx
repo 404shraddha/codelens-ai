@@ -5,12 +5,15 @@ import { RecentReviews } from "./components/RecentReviews";
 import { ReviewOptions } from "./components/ReviewOptions";
 import { ReviewResults } from "./components/ReviewResults";
 import { ALL_FOCUS_AREAS } from "./data/samples";
+import { analyzeCodeLocally } from "./utils/localReviewEngine";
 import type {
   CodeReviewResult,
   FocusArea,
   ReviewHistoryEntry,
   ReviewStrictness,
 } from "./types/review";
+
+const MAX_CODE_CHARS = 100_000;
 
 const SESSION_HISTORY_KEY = "codelens-session-history";
 const THEME_STORAGE_KEY = "codelens-theme";
@@ -116,40 +119,28 @@ export default function App() {
       return;
     }
 
+    if (code.length > MAX_CODE_CHARS) {
+      setError(
+        `Your code is too long (${code.length.toLocaleString()} characters). Please keep submissions under ${MAX_CODE_CHARS.toLocaleString()} characters.`
+      );
+      return;
+    }
+
     setIsLoading(true);
     setActiveHistoryId(null);
 
     try {
-      const response = await fetch("/api/review", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code,
-          language,
-          focusAreas,
-          strictness,
-          filename,
-        }),
+      // Brief asynchronous yield so loading indicator renders smoothly
+      await new Promise((resolve) => setTimeout(resolve, 180));
+
+      const reviewResult = analyzeCodeLocally({
+        code,
+        language,
+        focusAreas,
+        strictness,
+        filename,
       });
 
-      const payload = (await response.json().catch(() => null)) as {
-        review?: CodeReviewResult;
-        error?: string;
-      } | null;
-
-      if (!response.ok || !payload?.review) {
-        if (!payload?.error && (response.status === 502 || response.status === 504 || response.status === 408)) {
-          throw new Error(
-            "The review took too long and timed out. Please try again or review a smaller section of code."
-          );
-        }
-        throw new Error(
-          payload?.error ||
-            "We couldn't complete the review right now. Please try again."
-        );
-      }
-
-      const reviewResult = payload.review;
       setResult(reviewResult);
 
       const newEntry: ReviewHistoryEntry = {
@@ -175,7 +166,7 @@ export default function App() {
       const message =
         err instanceof Error
           ? err.message
-          : "Something went wrong while contacting the review service.";
+          : "Something went wrong while analyzing your code.";
       setError(message);
     } finally {
       setIsLoading(false);
@@ -315,7 +306,7 @@ export default function App() {
                 Clear, plain-English code reviews in seconds
               </h1>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                Paste code or upload a file, pick your review priorities, and get actionable fixes without developer jargon.
+                Paste code or upload a file, pick your review priorities, and get instant, offline-ready fixes directly in your browser with no API keys required.
               </p>
             </div>
 
